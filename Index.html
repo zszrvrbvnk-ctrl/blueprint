@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Blueprint</title>
+
+<!-- PWA / iOS Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blueprint">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0D0F14">
+<meta name="description" content="Christofer's personal physique & health tracker">
+
+<!-- Apple Touch Icons (generated via JS canvas below) -->
+<link rel="apple-touch-icon" id="touchIcon180" sizes="180x180">
+<link rel="apple-touch-icon" id="touchIcon152" sizes="152x152">
+<link rel="apple-touch-icon" id="touchIcon120" sizes="120x120">
+
+<!-- Apple Splash Screens -->
+<link rel="apple-touch-startup-image" id="splash" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0D0F14;--surface:#151820;--card:#1C2030;--border:#252A3A;--accent:#E8365D;--green:#2ECC71;--blue:#3B82F6;--gold:#F59E0B;--purple:#8B5CF6;--orange:#FF6B35;--teal:#14B8A6;--text:#E8EAF0;--muted:#6B7280;--dim:#374151;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;top:-200px;left:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(232,54,93,0.06) 0%,transparent 70%);pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;bottom:-200px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(59,130,246,0.05) 0%,transparent 70%);pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 0 100px;}
+.header{padding:28px 20px 18px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(232,54,93,0.08) 0%,transparent 100%);}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;color:var(--accent);}
+.date-badge{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--border);padding:6px 10px;border-radius:6px;}
+.greeting{font-size:20px;font-weight:600;}.greeting span{color:var(--accent);}
+
+/* HEALTH STRIP */
+.health-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 16px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;}
+.hs-item{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.hs-icon{font-size:18px;line-height:1;}
+.hs-val{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;}
+.hs-val.ok{color:var(--green);}.hs-val.warn{color:var(--gold);}.hs-val.na{color:var(--dim);}
+.hs-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+.hs-sync-btn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;background:rgba(20,184,166,0.08);border:1px solid rgba(20,184,166,0.25);border-radius:8px;cursor:pointer;font-size:11px;color:var(--teal);font-weight:500;transition:all 0.2s;-webkit-tap-highlight-color:transparent;}
+.hs-sync-btn:active{opacity:0.7;}
+
+/* RING */
+.progress-hero{padding:18px;display:flex;align-items:center;gap:16px;background:var(--card);margin:0 16px 12px;border-radius:16px;border:1px solid var(--border);}
+.ring-wrap{position:relative;flex-shrink:0;}.ring-wrap svg{transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:var(--border);stroke-width:6;}
+.ring-fill{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1);}
+.ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.ring-pct{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);line-height:1;}
+.ring-label{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.hero-stats{flex:1;}
+.hero-stat{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.hero-stat:last-child{margin-bottom:0;}
+.hero-stat-label{font-size:11px;color:var(--muted);}
+.hero-stat-val{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;}
+.hero-stat-val.ok{color:var(--green);}.hero-stat-val.warn{color:var(--gold);}.hero-stat-val.na{color:var(--muted);}
+
+/* TABS */
+.tabs{display:flex;margin:0 16px 12px;background:var(--surface);border-radius:12px;padding:4px;gap:2px;border:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:50px;padding:9px 4px;border:none;background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;border-radius:9px;transition:all 0.2s;white-space:nowrap;}
+.tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.4);}
+
+/* SECTION */
+.section{padding:0 16px;margin-bottom:8px;}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;padding-left:4px;display:flex;align-items:center;gap:8px;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:8px;}
+
+/* CHECKLIST */
+.check-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;}
+.check-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--item-color,var(--accent));border-radius:3px 0 0 3px;opacity:0.6;}
+.check-item.done{opacity:0.5;}.check-item.done .check-name{text-decoration:line-through;}.check-item:active{transform:scale(0.98);}
+.check-box{width:24px;height:24px;border-radius:6px;border:2px solid var(--item-color,var(--accent));display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;}
+.check-item.done .check-box{background:var(--item-color,var(--accent));border-color:var(--item-color,var(--accent));}
+.check-icon{font-size:13px;opacity:0;transition:opacity 0.15s;}.check-item.done .check-icon{opacity:1;}
+.check-info{flex:1;min-width:0;}.check-name{font-size:14px;font-weight:500;margin-bottom:2px;}.check-sub{font-size:11px;color:var(--muted);}
+.check-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);background:var(--surface);padding:3px 7px;border-radius:4px;flex-shrink:0;border:1px solid var(--border);}
+.check-time.now{color:var(--accent);border-color:rgba(232,54,93,0.3);background:rgba(232,54,93,0.08);}
+
+/* WATER */
+.water-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:8px;}
+.water-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.water-title{font-size:14px;font-weight:500;}.water-count{font-family:'DM Mono',monospace;font-size:13px;}.water-count span{color:var(--blue);}
+.water-glasses{display:flex;gap:5px;flex-wrap:wrap;}
+.glass{width:32px;height:32px;border-radius:7px;border:1.5px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:all 0.15s;-webkit-tap-highlight-color:transparent;}
+.glass.filled{background:rgba(59,130,246,0.2);border-color:var(--blue);}.glass:active{transform:scale(0.9);}
+.water-note{margin-top:10px;font-size:11px;color:var(--muted);}.water-note.creatine{color:var(--gold);}
+
+/* WORKOUT */
+.workout-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:8px;}
+.workout-day-badge{display:inline-block;font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:2px;color:var(--accent);background:rgba(232,54,93,0.1);border:1px solid rgba(232,54,93,0.2);padding:3px 8px;border-radius:4px;margin-bottom:10px;}
+.workout-name{font-size:16px;font-weight:600;margin-bottom:6px;}.workout-exercises{font-size:12px;color:var(--muted);line-height:1.9;}.workout-exercises strong{color:var(--text);font-weight:500;}
+.workout-tip{margin-top:12px;padding:10px;background:rgba(232,54,93,0.06);border-left:2px solid var(--accent);border-radius:0 8px 8px 0;font-size:11px;color:var(--muted);}
+
+/* STREAK */
+.streak-row{display:flex;gap:6px;justify-content:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;}
+.streak-day{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;}
+.streak-dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;}
+.streak-dot.done{background:rgba(46,204,113,0.2);border-color:var(--green);}.streak-dot.today{border-color:var(--accent);border-width:2px;}
+.streak-day-label{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;}
+
+/* METRICS */
+.metric-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.metric-field{display:flex;flex-direction:column;gap:4px;}
+.metric-field label{font-size:11px;color:var(--muted);}
+.metric-field input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;width:100%;outline:none;transition:border-color 0.2s;-webkit-appearance:none;}
+.metric-field input:focus{border-color:var(--accent);}.metric-field input::placeholder{color:var(--dim);}
+.save-btn{width:100%;margin-top:12px;padding:12px;background:var(--accent);color:white;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.save-btn:active{transform:scale(0.98);opacity:0.9;}.save-btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border);}
+.log-entry{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);}
+.log-entry:last-child{border-bottom:none;padding-bottom:0;}
+.log-date{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;}
+.log-vals{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;}.log-val{font-size:12px;}.log-val span{color:var(--muted);font-size:10px;}
+
+/* DIET */
+.meal-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;position:relative;border-left-width:3px;}
+.meal-type-badge{display:inline-block;font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:8px;}
+.meal-name{font-size:15px;font-weight:600;margin-bottom:6px;padding-right:36px;}
+.meal-macros{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.macro-pill{font-family:'DM Mono',monospace;font-size:10px;padding:3px 7px;border-radius:20px;border:1px solid;}
+.meal-items{font-size:12px;color:var(--muted);line-height:1.9;}
+.meal-note{color:var(--teal);font-size:11px;margin-top:4px;}
+.meal-eaten-btn{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;}
+.meal-eaten-btn.eaten{background:var(--green);border-color:var(--green);}
+.macro-bar-row{display:flex;flex-direction:column;gap:5px;margin-top:10px;}
+.macro-bar{display:flex;align-items:center;gap:8px;font-size:11px;}
+.macro-bar-label{width:48px;color:var(--muted);font-size:10px;}
+.macro-bar-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.macro-bar-fill{height:100%;border-radius:3px;transition:width 0.6s ease;}
+.macro-bar-val{width:36px;text-align:right;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);}
+
+/* DAY SELECTOR */
+.day-selector{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.day-selector::-webkit-scrollbar{display:none;}
+.day-btn{flex-shrink:0;padding:7px 14px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);font-size:12px;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;font-family:'DM Sans',sans-serif;}
+.day-btn.active{background:var(--accent);border-color:var(--accent);color:white;font-weight:600;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px 44px;width:100%;max-width:480px;margin:0 auto;border:1px solid var(--border);border-bottom:none;transform:translateY(100%);transition:transform 0.4s cubic-bezier(0.4,0,0.2,1);max-height:90vh;overflow-y:auto;}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-handle{width:36px;height:4px;border-radius:2px;background:var(--dim);margin:0 auto 20px;}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.health-field{display:flex;flex-direction:column;gap:4px;}
+.health-field label{font-size:11px;color:var(--muted);}
+.health-field input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:15px;width:100%;outline:none;transition:border-color 0.2s;}
+.health-field input:focus{border-color:var(--teal);}.health-field input::placeholder{color:var(--dim);}
+.shortcut-box{background:var(--surface);border:1px solid rgba(20,184,166,0.3);border-radius:10px;padding:14px;margin-bottom:16px;}
+.shortcut-title{font-size:12px;font-weight:600;color:var(--teal);margin-bottom:10px;}
+.shortcut-steps{counter-reset:step;}
+.shortcut-step{font-size:11px;color:var(--muted);line-height:1.9;display:flex;gap:8px;counter-increment:step;}
+.shortcut-step::before{content:counter(step)'.';color:var(--teal);font-family:'DM Mono',monospace;min-width:14px;flex-shrink:0;}
+.shortcut-code{font-family:'DM Mono',monospace;font-size:10px;background:rgba(20,184,166,0.12);color:var(--teal);padding:1px 5px;border-radius:3px;}
+
+/* NOTIF */
+.notif-banner{position:fixed;top:0;left:50%;transform:translateX(-50%) translateY(-100%);max-width:480px;width:100%;z-index:200;transition:transform 0.4s cubic-bezier(0.4,0,0.2,1);}
+.notif-banner.show{transform:translateX(-50%) translateY(0);}
+.notif-inner{margin:12px;background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,0.5);}
+.notif-icon{font-size:22px;flex-shrink:0;}.notif-text{flex:1;}
+.notif-title{font-size:13px;font-weight:600;margin-bottom:2px;}.notif-sub{font-size:11px;color:var(--muted);}
+.notif-close{font-size:16px;color:var(--muted);cursor:pointer;padding:4px;}
+
+/* QUOTE */
+.quote-card{margin:0 16px 10px;background:linear-gradient(135deg,rgba(232,54,93,0.08),rgba(59,130,246,0.04));border:1px solid rgba(232,54,93,0.15);border-radius:12px;padding:12px 14px;}
+.quote-text{font-size:12px;line-height:1.6;font-style:italic;}.quote-attr{font-size:10px;color:var(--muted);margin-top:5px;font-family:'DM Mono',monospace;}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(21,24,32,0.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:100;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;}
+.nav-icon{font-size:18px;line-height:1;}.nav-label{font-size:9px;letter-spacing:0.5px;color:var(--muted);text-transform:uppercase;}
+.nav-item.active .nav-label{color:var(--accent);}.nav-item.active .nav-icon{transform:scale(1.1);}
+
+@keyframes slideIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.section,.progress-hero,.tabs,.quote-card,.health-strip{animation:slideIn 0.35s ease both;}
+@keyframes checkPop{0%{transform:scale(1);}40%{transform:scale(1.3);}70%{transform:scale(0.9);}100%{transform:scale(1);}}
+.check-box.popping{animation:checkPop 0.3s ease;}
+.tab-content{display:none;}.tab-content.active{display:block;}
+</style>
+</head>
+<body>
+
+<div class="notif-banner" id="notifBanner">
+  <div class="notif-inner">
+    <div class="notif-icon" id="notifIcon">💊</div>
+    <div class="notif-text"><div class="notif-title" id="notifTitle"></div><div class="notif-sub" id="notifSub"></div></div>
+    <div class="notif-close" onclick="closeNotif()">✕</div>
+  </div>
+</div>
+
+<!-- HEALTH MODAL -->
+<div class="modal-overlay" id="healthModal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🍎 Apple Health Sync</div>
+    <div class="modal-sub">Enter today's data from your Health app or Watch. Build the Shortcut below to copy everything in one tap.</div>
+    <div class="shortcut-box">
+      <div class="shortcut-title">⚡ Build Your Apple Shortcut — One-Tap Health Export</div>
+      <div class="shortcut-steps">
+        <div class="shortcut-step"><span>Open <strong>Shortcuts</strong> app → tap <span class="shortcut-code">+</span> New Shortcut</span></div>
+        <div class="shortcut-step"><span>Search <span class="shortcut-code">Find Health Samples</span> → choose Steps, range: Today</span></div>
+        <div class="shortcut-step"><span>Add <span class="shortcut-code">Get Quantity Average</span> from the samples result</span></div>
+        <div class="shortcut-step"><span>Repeat for: Active Energy, Resting HR, Sleep Analysis, HRV, Exercise Min</span></div>
+        <div class="shortcut-step"><span>Add <span class="shortcut-code">Text</span> block → combine: <em>Steps: [val] | Cal: [val] | HR: [val]...</em></span></div>
+        <div class="shortcut-step"><span>Add <span class="shortcut-code">Copy to Clipboard</span> → name shortcut "Health Export"</span></div>
+        <div class="shortcut-step"><span>Long-press → <strong>Add to Home Screen</strong> → one tap copies all values</span></div>
+        <div class="shortcut-step"><span>Return here, tap this button, type values from clipboard below</span></div>
+      </div>
+    </div>
+    <div class="health-grid">
+      <div class="health-field"><label>👟 Steps</label><input type="number" id="hSteps" placeholder="8000"></div>
+      <div class="health-field"><label>🔥 Active Cal</label><input type="number" id="hActiveCal" placeholder="450"></div>
+      <div class="health-field"><label>💓 Resting HR (bpm)</label><input type="number" id="hHR" placeholder="62"></div>
+      <div class="health-field"><label>🧍 Stand Hours</label><input type="number" id="hStand" placeholder="10"></div>
+      <div class="health-field"><label>⚡ Exercise (min)</label><input type="number" id="hExercise" placeholder="45"></div>
+      <div class="health-field"><label>😴 Sleep (hrs)</label><input type="number" id="hSleep" placeholder="7.5" step="0.5"></div>
+      <div class="health-field"><label>🫀 HRV (ms)</label><input type="number" id="hHRV" placeholder="42"></div>
+      <div class="health-field"><label>🌡️ Wrist Temp (°C)</label><input type="number" id="hTemp" placeholder="36.2" step="0.1"></div>
+    </div>
+    <button class="save-btn" onclick="saveHealthData()" style="background:var(--teal);">💾 Save Health Data</button>
+    <button class="save-btn secondary" style="margin-top:8px;" onclick="closeHealthModal()">Cancel</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="header-top"><div class="logo">BLUEPRINT</div><div class="date-badge" id="dateBadge">MON 27 APR</div></div>
+    <div class="greeting">Good <span id="timeOfDay">morning</span>, Christofer 👊</div>
+  </div>
+
+  <!-- HEALTH STRIP -->
+  <div class="health-strip">
+    <div class="hs-item"><div class="hs-icon">👟</div><div class="hs-val na" id="hsSteps">—</div><div class="hs-label">Steps</div></div>
+    <div class="hs-item"><div class="hs-icon">🔥</div><div class="hs-val na" id="hsActiveCal">—</div><div class="hs-label">Act.Cal</div></div>
+    <div class="hs-item"><div class="hs-icon">💓</div><div class="hs-val na" id="hsHR">—</div><div class="hs-label">HR</div></div>
+    <div class="hs-item"><div class="hs-icon">😴</div><div class="hs-val na" id="hsSleep">—</div><div class="hs-label">Sleep</div></div>
+    <div class="hs-sync-btn" onclick="openHealthModal()">⌚ Sync from Apple Health / Watch</div>
+  </div>
+
+  <!-- RING -->
+  <div class="progress-hero">
+    <div class="ring-wrap">
+      <svg width="86" height="86" viewBox="0 0 86 86">
+        <circle class="ring-bg" cx="43" cy="43" r="36"/>
+        <circle class="ring-fill" id="ringFill" cx="43" cy="43" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19"/>
+      </svg>
+      <div class="ring-center"><div class="ring-pct" id="ringPct">0%</div><div class="ring-label">TODAY</div></div>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="hero-stat-label">💧 Water</span><span class="hero-stat-val na" id="heroWater">0/12</span></div>
+      <div class="hero-stat"><span class="hero-stat-label">💊 Supps</span><span class="hero-stat-val na" id="heroSupps">0/8</span></div>
+      <div class="hero-stat"><span class="hero-stat-label">🍽️ Meals</span><span class="hero-stat-val na" id="heroMeals">0/4</span></div>
+      <div class="hero-stat"><span class="hero-stat-label">🏋️ Session</span><span class="hero-stat-val na" id="heroTraining">—</span></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('today',this)">Today</button>
+    <button class="tab" onclick="switchTab('diet',this)">Diet</button>
+    <button class="tab" onclick="switchTab('workout',this)">Workout</button>
+    <button class="tab" onclick="switchTab('progress',this)">Progress</button>
+    <button class="tab" onclick="switchTab('info',this)">Info</button>
+  </div>
+
+  <!-- TODAY -->
+  <div class="tab-content active" id="tab-today">
+    <div class="quote-card" id="quoteCard"></div>
+    <div class="section">
+      <div class="section-title">☀️ Morning</div>
+      <div class="check-item" style="--item-color:#3B82F6" onclick="toggle(this)" id="wake-light"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Bright light exposure</div><div class="check-sub">Outside or window — anchors circadian rhythm</div></div><div class="check-time now">On wake</div></div>
+      <div class="check-item" style="--item-color:#F59E0B" onclick="toggle(this)" id="morning-water"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">500ml water on waking</div><div class="check-sub">Rehydrate before food or coffee</div></div><div class="check-time now">On wake</div></div>
+      <div class="check-item" style="--item-color:#8B5CF6" onclick="toggle(this)" id="mag-threonate"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Magnesium L-Threonate</div><div class="check-sub">2 scoops · 156mg elemental · brain & longevity</div></div><div class="check-time">Morning</div></div>
+      <div class="check-item" style="--item-color:#8B5CF6" onclick="toggle(this)" id="b6-folate"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Vitamin B6 + Folate</div><div class="check-sub">B6 10–25mg · Folate 400–800mcg · fertility & oxalate</div></div><div class="check-time">Morning</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">🍽️ With Meals</div>
+      <div class="check-item" style="--item-color:#E8365D" onclick="toggle(this)" id="protein-target"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Protein target: 150–160g</div><div class="check-sub">Protein first at every meal — biggest lever</div></div><div class="check-time">All day</div></div>
+      <div class="check-item" style="--item-color:#2ECC71" onclick="toggle(this)" id="mag-citrate"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Magnesium Citrate</div><div class="check-sub">With largest meal · kidney stone prevention #1</div></div><div class="check-time">Lunch</div></div>
+      <div class="check-item" style="--item-color:#FF6B35" onclick="toggle(this)" id="fish-oil"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Fish Oil (Tran)</div><div class="check-sub">2–3g EPA+DHA · anti-inflammatory · fertility</div></div><div class="check-time">With meal</div></div>
+      <div class="check-item" style="--item-color:#FF6B35" onclick="toggle(this)" id="hmb"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">HMB</div><div class="check-sub">3g · muscle preservation during deficit</div></div><div class="check-time">With meal</div></div>
+      <div class="check-item" style="--item-color:#FF6B35" onclick="toggle(this)" id="creatine"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Creatine Monohydrate</div><div class="check-sub">3g only · NO loading phase · 3.5L water today</div></div><div class="check-time">Any time</div></div>
+      <div class="check-item" style="--item-color:#F59E0B" onclick="toggle(this)" id="zinc"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Zinc</div><div class="check-sub">15–25mg · testosterone & sperm quality</div></div><div class="check-time">Eve meal</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">💧 Hydration</div>
+      <div class="water-card">
+        <div class="water-header"><div class="water-title">Daily water intake</div><div class="water-count"><span id="waterNum">0</span> / 14 glasses</div></div>
+        <div class="water-glasses" id="waterGlasses"></div>
+        <div class="water-note" id="waterNote">Target: 3L minimum (250ml per glass)</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">🌙 Evening</div>
+      <div class="check-item" style="--item-color:#6B7280" onclick="toggle(this)" id="screen-off"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Screens off</div><div class="check-sub">45–60 min before bed · non-negotiable for deep sleep</div></div><div class="check-time">22:00</div></div>
+      <div class="check-item" style="--item-color:#8B5CF6" onclick="toggle(this)" id="mag-glycinate"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Magnesium Glycinate</div><div class="check-sub">250mg NOW Foods TRAACS · improves sleep quality</div></div><div class="check-time">30min pre-bed</div></div>
+      <div class="check-item" style="--item-color:#3B82F6" onclick="toggle(this)" id="sleep-log"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">In bed by target time</div><div class="check-sub">Same wake time daily · target 7.5–9h</div></div><div class="check-time">Bedtime</div></div>
+      <div class="check-item" style="--item-color:#2ECC71" onclick="toggle(this)" id="cool-room"><div class="check-box"><span class="check-icon">✓</span></div><div class="check-info"><div class="check-name">Cool room: 17–19°C</div><div class="check-sub">Temperature improves deep sleep stages significantly</div></div><div class="check-time">Bedtime</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">🔥 This Week</div>
+      <div class="streak-row" id="streakRow"></div>
+    </div>
+  </div>
+
+  <!-- DIET -->
+  <div class="tab-content" id="tab-diet">
+    <div class="section" style="margin-top:8px;">
+      <div class="section-title">📅 Day</div>
+      <div class="day-selector" id="dietDaySelector"></div>
+    </div>
+    <div class="section"><div class="card" id="macroDaySummary"></div></div>
+    <div class="section">
+      <div class="section-title">🍽️ Meals</div>
+      <div id="mealsList"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">⚠️ Kidney Rules</div>
+      <div class="card" style="font-size:12px;color:var(--muted);line-height:2;">
+        <div>❌ Spinach · beets · nuts · dark chocolate (high oxalate)</div>
+        <div>❌ Excess salt — raises urinary calcium</div>
+        <div>✅ Dairy with meals — binds oxalate in gut</div>
+        <div>✅ 3L+ water — single most important rule</div>
+        <div>✅ Magnesium Citrate with largest meal</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">📊 Log Today's Macros</div>
+      <div class="card">
+        <div class="metric-inputs">
+          <div class="metric-field"><label>Protein (g)</label><input type="number" id="logProtein" placeholder="0"></div>
+          <div class="metric-field"><label>Carbs (g)</label><input type="number" id="logCarbs" placeholder="0"></div>
+          <div class="metric-field"><label>Fat (g)</label><input type="number" id="logFat" placeholder="0"></div>
+          <div class="metric-field"><label>Calories</label><input type="number" id="logCals" placeholder="0"></div>
+        </div>
+        <button class="save-btn" onclick="saveMacroLog()">Log Macros</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">📈 Macro History</div>
+      <div class="card" id="macroHistory"><div style="text-align:center;color:var(--muted);font-size:13px;padding:16px 0;">No macro logs yet</div></div>
+    </div>
+  </div>
+
+  <!-- WORKOUT -->
+  <div class="tab-content" id="tab-workout">
+    <div class="section" style="margin-top:8px;">
+      <div class="section-title">💪 Today's Session</div>
+      <div id="workoutContent"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">📋 Rules</div>
+      <div class="card" style="font-size:12px;color:var(--muted);line-height:2.2;">
+        <div>⚡ <strong style="color:var(--text)">Progressive overload</strong> — add weight or reps weekly</div>
+        <div>🔄 <strong style="color:var(--text)">First 3 weeks</strong> — start at ~70%, rebuild form</div>
+        <div>⏱️ <strong style="color:var(--text)">Rest</strong> — 2–3 min compounds, 60–90 sec accessories</div>
+        <div>💬 <strong style="color:var(--text)">Zone 2</strong> — conversational pace, HR 120–140 bpm</div>
+        <div>🚫 <strong style="color:var(--text)">No jogging yet</strong> — bike/swim/walk first 4–6 weeks</div>
+        <div>🎯 <strong style="color:var(--text)">Week 6+</strong> — add 1x VO2 max intervals (longevity)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="tab-content" id="tab-progress">
+    <div class="section" style="margin-top:8px;">
+      <div class="section-title">📊 Body Metrics</div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:14px;font-weight:500;">Log Today</span><span style="font-size:11px;color:var(--muted);">Target: 74.7kg · 15% BF</span></div>
+        <div class="metric-inputs">
+          <div class="metric-field"><label>Weight (kg)</label><input type="number" id="inputWeight" placeholder="80.1" step="0.1"></div>
+          <div class="metric-field"><label>Body Fat (%)</label><input type="number" id="inputBF" placeholder="20.7" step="0.1"></div>
+          <div class="metric-field"><label>Sleep (hrs)</label><input type="number" id="inputSleep" placeholder="7.5" step="0.5"></div>
+          <div class="metric-field"><label>Energy (1–10)</label><input type="number" id="inputEnergy" placeholder="7" min="1" max="10"></div>
+        </div>
+        <button class="save-btn" onclick="saveEntry()">Save Entry</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">⌚ Apple Health</div>
+      <div class="card" id="healthDataPanel"><div style="text-align:center;color:var(--muted);font-size:12px;padding:12px 0;">No data yet — tap Sync above ↑</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">📈 Body Log</div>
+      <div class="card" id="logHistory"><div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">No entries yet</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">🎯 Targets</div>
+      <div class="card" style="font-size:12px;line-height:2.4;color:var(--muted);">
+        <div style="display:flex;justify-content:space-between"><span>Start weight</span><span style="color:var(--text);font-family:'DM Mono',monospace">80.1 kg</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Target weight</span><span style="color:var(--green);font-family:'DM Mono',monospace">74.7 kg</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Fat to lose</span><span style="color:var(--accent);font-family:'DM Mono',monospace">−5.4 kg</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Start BF%</span><span style="color:var(--text);font-family:'DM Mono',monospace">20.7%</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Target BF%</span><span style="color:var(--green);font-family:'DM Mono',monospace">~15%</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Daily protein</span><span style="color:var(--gold);font-family:'DM Mono',monospace">150–160g</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Timeline</span><span style="color:var(--gold);font-family:'DM Mono',monospace">3–4 months</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="tab-content" id="tab-info">
+    <div class="section" style="margin-top:8px;">
+      <div class="section-title">⌚ Shortcut Guide</div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:600;color:var(--teal);margin-bottom:10px;">Build your Apple Health data Shortcut</div>
+        <div style="font-size:11px;color:var(--muted);line-height:2.1;counter-reset:g;">
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">1.</span><span>Open <strong style="color:var(--text)">Shortcuts</strong> → tap <strong>+</strong></span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">2.</span><span>Add <strong style="color:var(--text)">Find Health Samples</strong> → Steps, range: Today</span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">3.</span><span>Add <strong style="color:var(--text)">Get Quantity Average</strong></span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">4.</span><span>Repeat for Active Energy, HR, Sleep, HRV, Exercise Min</span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">5.</span><span>Add <strong style="color:var(--text)">Text</strong> block combining all values</span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">6.</span><span>Add <strong style="color:var(--text)">Copy to Clipboard</strong> → name it "Health Export"</span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">7.</span><span>Long-press → <strong style="color:var(--text)">Add to Home Screen</strong></span></div>
+          <div style="counter-increment:g;display:flex;gap:8px;"><span style="color:var(--teal);font-family:'DM Mono',monospace;min-width:16px;">8.</span><span>One tap copies data → come here → tap Sync → enter values</span></div>
+        </div>
+        <div style="margin-top:12px;padding:10px;background:rgba(20,184,166,0.06);border-left:2px solid var(--teal);border-radius:0 8px 8px 0;font-size:11px;color:var(--muted);">💡 Once built, syncing takes under 30 seconds per day</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">💊 Magnesium Guide</div>
+      <div class="card" style="font-size:12px;line-height:2;color:var(--muted);">
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text)">Citrate</span><span>Largest meal · Kidney stone prevention</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text)">L-Threonate</span><span>Morning · Brain/longevity</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text)">Glycinate</span><span>Pre-bed · Sleep quality</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:var(--text)">Malate/Taurate</span><span>Training days only · Energy</span></div>
+        <div style="margin-top:10px;padding:10px;background:rgba(245,158,11,0.08);border-left:2px solid var(--gold);border-radius:0 8px 8px 0;font-size:11px;">⚠ Keep total elemental Mg under 350–400mg/day</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">⚠️ Medical</div>
+      <div class="card" style="font-size:12px;color:var(--muted);line-height:2.1;">
+        <div style="color:var(--accent)">📋 Kidney function test before starting creatine</div>
+        <div style="color:var(--accent)">📋 Repeat kidney test after 8 weeks on creatine</div>
+        <div style="color:var(--gold)">📋 Check Vitamin D levels before supplementing</div>
+        <div style="color:var(--gold)">📋 Semen analysis as fertility baseline</div>
+        <div style="color:var(--blue)">📋 InBody re-test in 3–4 months</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">🧬 Fertility</div>
+      <div class="card" style="font-size:12px;color:var(--muted);line-height:2.1;">
+        <div>✓ Zinc + Folate + Fish Oil daily</div>
+        <div>✓ Sleep 7.5–9h (testosterone production)</div>
+        <div>✓ Reach 15% body fat (boosts testosterone)</div>
+        <div>✓ Loose underwear · no laptop on lap</div>
+        <div>✓ Zero alcohol</div>
+        <div>✓ Creatine with kidney monitoring</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('today',null,this)"><div class="nav-icon">✅</div><div class="nav-label">Today</div></div>
+  <div class="nav-item" onclick="switchTab('diet',null,this)"><div class="nav-icon">🥗</div><div class="nav-label">Diet</div></div>
+  <div class="nav-item" onclick="switchTab('workout',null,this)"><div class="nav-icon">🏋️</div><div class="nav-label">Train</div></div>
+  <div class="nav-item" onclick="switchTab('progress',null,this)"><div class="nav-icon">📊</div><div class="nav-label">Stats</div></div>
+  <div class="nav-item" onclick="switchTab('info',null,this)"><div class="nav-icon">📋</div><div class="nav-label">Info</div></div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────
+const state={
+  checks:JSON.parse(localStorage.getItem('checks')||'{}'),
+  water:parseInt(localStorage.getItem('water')||'0'),
+  streak:JSON.parse(localStorage.getItem('streak')||'[]'),
+  log:JSON.parse(localStorage.getItem('log')||'[]'),
+  macroLog:JSON.parse(localStorage.getItem('macroLog')||'[]'),
+  health:JSON.parse(localStorage.getItem('health')||'{}'),
+  mealsDone:JSON.parse(localStorage.getItem('mealsDone')||'{}'),
+  lastDate:localStorage.getItem('lastDate')||'',
+};
+const today=new Date(),todayStr=today.toISOString().split('T')[0],DOW=today.getDay();
+if(state.lastDate!==todayStr){
+  if(state.lastDate){const done=Object.values(state.checks).filter(Boolean).length;if(done>=8){state.streak.push(state.lastDate);if(state.streak.length>30)state.streak=state.streak.slice(-30);}}
+  state.checks={};state.water=0;state.health={};state.mealsDone={};state.lastDate=todayStr;save();
+}
+function save(){
+  localStorage.setItem('checks',JSON.stringify(state.checks));localStorage.setItem('water',state.water);
+  localStorage.setItem('streak',JSON.stringify(state.streak));localStorage.setItem('log',JSON.stringify(state.log));
+  localStorage.setItem('macroLog',JSON.stringify(state.macroLog));localStorage.setItem('health',JSON.stringify(state.health));
+  localStorage.setItem('mealsDone',JSON.stringify(state.mealsDone));localStorage.setItem('lastDate',state.lastDate);
+}
+
+// ── DIET DATA ─────────────────────────────────────
+const dietPlan={
+  1:{type:'training',calories:2250,protein:158,carbs:235,fat:72,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Greek Yogurt Power Bowl',protein:42,carbs:38,fat:8,kcal:392,items:['300g Greek yogurt (full fat)','1 banana, sliced','30g oats (raw)','1 tbsp honey'],note:'Protein first · dairy binds oxalate ✓'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Chicken & Rice Bowl',protein:45,carbs:68,fat:12,kcal:568,items:['200g chicken breast, grilled','150g white rice (cooked)','150g broccoli, steamed','1 tbsp olive oil'],note:'Largest meal → take Magnesium Citrate here ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Pre-Workout Protein',protein:28,carbs:22,fat:4,kcal:236,items:['2 eggs, boiled','1 slice rye bread','100g cottage cheese'],note:'60–90 min before training session'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Salmon & Sweet Potato',protein:43,carbs:48,fat:18,kcal:526,items:['200g salmon fillet, baked','200g sweet potato, roasted','100g green beans','1 tsp butter'],note:'Omega-3 from salmon → skip fish oil tonight'},
+  ]},
+  2:{type:'training',calories:2250,protein:155,carbs:230,fat:74,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Eggs & Oatmeal',protein:38,carbs:52,fat:14,kcal:482,items:['3 whole eggs, scrambled','60g oats with water','100ml milk','1 tsp cinnamon'],note:'Savory + carbs — fuel for heavy squats'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Turkey Mince Bowl',protein:48,carbs:60,fat:14,kcal:562,items:['250g turkey mince, cooked','150g basmati rice','1 bell pepper, roasted','1 tbsp olive oil'],note:'Magnesium Citrate with this meal ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Post-Workout Recovery',protein:26,carbs:18,fat:6,kcal:234,items:['250g cottage cheese','1 apple'],note:'Post-training: fast protein + fruit for recovery'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Beef & Potato',protein:43,carbs:55,fat:18,kcal:550,items:['200g lean beef steak','200g boiled potatoes','100g carrots','1 tsp olive oil'],note:'Red meat 1–2x/week for iron & zinc ✓'},
+  ]},
+  3:{type:'cardio',calories:2050,protein:152,carbs:195,fat:70,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Protein Pancakes',protein:38,carbs:45,fat:10,kcal:426,items:['2 eggs + 50g oats blended','100g Greek yogurt topping','1 tbsp maple syrup'],note:'Light & easy before Zone 2 cardio'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Tuna & Rice Salad',protein:44,carbs:55,fat:12,kcal:500,items:['200g tuna (in water, drained)','130g white rice','1 cucumber, diced','2 tbsp olive oil + lemon'],note:'Magnesium Citrate here ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Yogurt & Pear',protein:22,carbs:28,fat:4,kcal:236,items:['200g Greek yogurt','1 pear, sliced'],note:'Pear is low oxalate — safe for kidneys ✓'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Chicken Stir Fry',protein:48,carbs:42,fat:16,kcal:504,items:['220g chicken thigh strips','100g rice noodles','150g mixed veg (carrots, peppers)','1 tbsp low-sodium soy sauce'],note:'Cardio day — slightly lower calories'},
+  ]},
+  4:{type:'training',calories:2250,protein:158,carbs:235,fat:72,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Cottage Cheese Toast',protein:36,carbs:40,fat:10,kcal:394,items:['250g cottage cheese','2 slices rye bread','1 tomato, sliced'],note:'Simple, high protein, low prep'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Pork Loin & Quinoa',protein:46,carbs:58,fat:16,kcal:564,items:['200g pork loin, lean','150g quinoa (cooked)','100g zucchini, roasted'],note:'Magnesium Citrate here ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Pre-Workout Eggs',protein:28,carbs:20,fat:10,kcal:284,items:['3 boiled eggs','1 banana'],note:'Easy digestion — take 60 min before training'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Cod & Rice',protein:48,carbs:50,fat:12,kcal:500,items:['250g cod fillet, baked','150g white rice','100g asparagus','juice of 1 lemon'],note:'White fish — very low oxalate ✓'},
+  ]},
+  5:{type:'training',calories:2250,protein:160,carbs:230,fat:72,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Egg & Turkey Breakfast',protein:42,carbs:30,fat:18,kcal:450,items:['3 eggs, scrambled','100g turkey slices','1 slice rye bread'],note:'High protein start before heavy deadlifts'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Chicken & Pasta',protein:48,carbs:72,fat:12,kcal:588,items:['200g chicken breast','150g penne pasta','100g cherry tomatoes','1 tbsp pesto'],note:'Higher carbs for strength day · Mg Citrate ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Post-Deadlift Recovery',protein:30,carbs:35,fat:6,kcal:314,items:['300ml milk','1 banana','30g protein powder (optional)'],note:'Fast carbs + protein within 30 min of training'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Salmon & Veg',protein:40,carbs:45,fat:18,kcal:498,items:['180g salmon','150g sweet potato','100g broccoli'],note:'Second omega-3 hit this week — skip fish oil'},
+  ]},
+  6:{type:'cardio',calories:2050,protein:150,carbs:195,fat:70,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Yogurt Parfait',protein:34,carbs:42,fat:8,kcal:376,items:['300g Greek yogurt','30g muesli','1 pear'],note:'Easy Saturday morning — minimal prep'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Lean Beef Bowl',protein:46,carbs:50,fat:20,kcal:564,items:['200g lean beef mince, pan-fried','150g potato wedges, baked','100g lettuce, tomato, cucumber'],note:'No bun — eat with fork · Mg Citrate ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Cheese & Crackers',protein:20,carbs:22,fat:14,kcal:290,items:['60g cheddar cheese','4 rice crackers'],note:'Dairy binds oxalate ✓'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Roast Chicken',protein:50,carbs:45,fat:16,kcal:528,items:['250g chicken thigh, roasted','200g roasted potatoes','100g green beans'],note:'Classic weekend dinner — batch cook extra for Sunday'},
+  ]},
+  0:{type:'rest',calories:2000,protein:148,carbs:185,fat:68,meals:[
+    {type:'Breakfast',emoji:'🌅',color:'#F59E0B',name:'Sunday Omelette',protein:32,carbs:28,fat:16,kcal:380,items:['4 eggs, omelette','60g feta cheese','50g cherry tomatoes'],note:'Sunday slow breakfast — no rush'},
+    {type:'Lunch',emoji:'☀️',color:'#FF6B35',name:'Chicken Soup',protein:44,carbs:48,fat:12,kcal:476,items:['200g chicken (batch cooked)','100g egg noodles','100g carrots','low-sodium broth'],note:'Gut-friendly, hydrating · Mg Citrate ✓'},
+    {type:'Snack',emoji:'⚡',color:'#3B82F6',name:'Cottage Cheese',protein:24,carbs:10,fat:4,kcal:172,items:['200g cottage cheese'],note:'Simplest lowest-calorie snack — rest day'},
+    {type:'Dinner',emoji:'🌙',color:'#8B5CF6',name:'Tuna Pasta Bake',protein:48,carbs:52,fat:14,kcal:534,items:['200g tuna (in water)','150g pasta','100ml passata','50g mozzarella'],note:'Meal prep for Monday if possible'},
+  ]},
+};
+
+// ── WORKOUT DATA ─────────────────────────────────
+const workoutPlan={
+  1:{type:'upper',short:'Upper',label:'UPPER — PUSH/PULL',name:'Upper Body: Push & Pull',exercises:[['Bench Press','4×6–8'],['Barbell Row','4×8–10'],['Shoulder Press DB','3×10–12'],['Pull-ups / Lat Pulldown','3×8–10'],['Cable Fly','3×12–15'],['Face Pulls','3×15']],tip:'Form first, weight second. These first weeks are re-introduction.'},
+  2:{type:'lower',short:'Lower',label:'LOWER — SQUAT',name:'Lower Body: Squat Focus',exercises:[['Squat','4×6–8'],['Leg Press','3×10–12'],['Romanian Deadlift','3×10'],['Lunges','3×12 each'],['Leg Curl','3×12'],['Calf Raises','4×15']],tip:'Knees track over toes, chest up. Deep squat form check.'},
+  3:{type:'cardio',short:'Zone 2',label:'ZONE 2 CARDIO',name:'Zone 2 Cardio — 35 min',exercises:[['Brisk Walk / Bike / Swim','35 min'],['Heart Rate','120–140 bpm'],['Talk Test','Hold a conversation']],tip:'Zone 2 targets trunk fat and is the #1 longevity exercise. Keep it truly easy.'},
+  4:{type:'upper',short:'Upper',label:'UPPER — VARIATION',name:'Upper Body: Variation',exercises:[['Incline DB Press','4×8–10'],['Seated Cable Row','4×10'],['Lateral Raises','4×12–15'],['Face Pulls','3×15'],['Bicep Curls','3×12'],['Tricep Pushdown','3×12']],tip:'Add 5 min ab work at end — trunk fat is your primary visual target.'},
+  5:{type:'lower',short:'Lower',label:'LOWER — HINGE',name:'Lower Body: Hip Hinge Focus',exercises:[['Deadlift','4×5–6'],['Hip Thrust','4×10'],['Leg Curl','3×12'],['Bulgarian Split Squat','3×10 each'],['Core Plank','3×30 sec']],tip:'Deadlift is king for hormone response. Form always before weight.'},
+  6:{type:'cardio',short:'Zone 2',label:'ZONE 2 CARDIO',name:'Zone 2 Cardio — 35 min',exercises:[['Brisk Walk / Bike / Swim','35 min'],['Heart Rate','120–140 bpm'],['Optional swim','Joint-friendly, low impact']],tip:'Active recovery. You should feel energised after, not exhausted.'},
+  0:{type:'rest',short:'Rest',label:'REST DAY',name:'Rest & Recovery',exercises:[['Light walk','Optional 20–30 min'],['Stretching','10–15 min'],['Focus on','Sleep · water · food']],tip:'Muscle is built during rest. Protect this day zealously.'},
+};
+
+// ── INIT ─────────────────────────────────────────
+let selectedDietDay=DOW;
+
+function init(){
+  setDateTime();buildWater();buildStreak();buildWorkout();buildLog();buildMacroHistory();
+  buildDietTab();restoreChecks();updateProgress();setQuote();renderHealthStrip();renderHealthPanel();scheduleReminders();
+}
+
+function setDateTime(){
+  const h=today.getHours();
+  document.getElementById('timeOfDay').textContent=h<12?'morning':h<17?'afternoon':'evening';
+  const D=['SUN','MON','TUE','WED','THU','FRI','SAT'],M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('dateBadge').textContent=`${D[DOW]} ${today.getDate()} ${M[today.getMonth()]}`;
+}
+
+// ── CHECKLIST ────────────────────────────────────
+function toggle(el){
+  const done=el.classList.toggle('done');state.checks[el.id]=done;save();
+  const b=el.querySelector('.check-box');b.classList.add('popping');setTimeout(()=>b.classList.remove('popping'),300);
+  updateProgress();
+}
+function restoreChecks(){Object.keys(state.checks).forEach(id=>{if(state.checks[id]){const e=document.getElementById(id);if(e)e.classList.add('done');}});}
+
+// ── WATER ─────────────────────────────────────────
+function buildWater(){
+  const c=document.getElementById('waterGlasses');
+  for(let i=0;i<14;i++){const g=document.createElement('div');g.className='glass'+(i<state.water?' filled':'');g.textContent='🥤';g.onclick=()=>toggleWater(i);c.appendChild(g);}
+  updateWaterUI();
+}
+function toggleWater(i){state.water=(i<state.water)?i:i+1;save();updateWaterUI();updateProgress();}
+function updateWaterUI(){
+  document.querySelectorAll('.glass').forEach((g,i)=>g.classList.toggle('filled',i<state.water));
+  document.getElementById('waterNum').textContent=state.water;
+  const n=document.getElementById('waterNote'),cr=state.checks['creatine'];
+  n.className='water-note'+(cr?' creatine':'');
+  n.textContent=cr?`⚠ Creatine day — target 3.5L. ${Math.max(0,14-state.water)} glasses to go.`:state.water>=12?'✅ Hydration goal met! Great kidney protection.':
+  `${12-state.water} more glasses to reach 3L target`;
+}
+
+// ── RING ─────────────────────────────────────────
+function updateProgress(){
+  const items=document.querySelectorAll('.check-item');
+  const done=[...items].filter(e=>e.classList.contains('done')).length;
+  const pct=Math.round(done/items.length*100);
+  const circ=226.19;
+  document.getElementById('ringFill').style.strokeDashoffset=circ-(pct/100)*circ;
+  document.getElementById('ringPct').textContent=pct+'%';
+  document.getElementById('ringFill').style.stroke=pct>=80?'#2ECC71':pct>=50?'#F59E0B':'#E8365D';
+  const suppIds=['mag-threonate','b6-folate','mag-citrate','fish-oil','hmb','creatine','zinc','mag-glycinate'];
+  const sd=suppIds.filter(id=>state.checks[id]).length;
+  const se=document.getElementById('heroSupps');se.textContent=`${sd}/8`;se.className='hero-stat-val '+(sd>=6?'ok':sd>=3?'warn':'na');
+  const we=document.getElementById('heroWater');we.textContent=`${state.water}/12`;we.className='hero-stat-val '+(state.water>=12?'ok':state.water>=6?'warn':'na');
+  const md=Object.values(state.mealsDone).filter(Boolean).length;
+  const me=document.getElementById('heroMeals');me.textContent=`${md}/4`;me.className='hero-stat-val '+(md>=4?'ok':md>=2?'warn':'na');
+  const w=workoutPlan[DOW]||workoutPlan[0];
+  const te=document.getElementById('heroTraining');te.textContent=w.type==='rest'?'Rest':w.short;te.className='hero-stat-val '+(w.type==='rest'?'ok':'warn');
+}
+
+// ── STREAK ────────────────────────────────────────
+function buildStreak(){
+  const c=document.getElementById('streakRow'),L=['SU','MO','TU','WE','TH','FR','SA'];
+  for(let i=0;i<7;i++){
+    const d=new Date(today);d.setDate(today.getDate()-DOW+i);
+    const ds=d.toISOString().split('T')[0],isT=ds===todayStr,isDone=state.streak.includes(ds);
+    const div=document.createElement('div');div.className='streak-day';
+    div.innerHTML=`<div class="streak-dot ${isDone?'done':''} ${isT?'today':''}">${isDone?'✓':isT?'●':''}</div><div class="streak-day-label">${L[d.getDay()]}</div>`;
+    c.appendChild(div);
+  }
+}
+
+// ── WORKOUT ───────────────────────────────────────
+function buildWorkout(){
+  const c=document.getElementById('workoutContent'),w=workoutPlan[DOW]||workoutPlan[0];
+  const cols={upper:'#E8365D',lower:'#3B82F6',cardio:'#2ECC71',rest:'#6B7280'},col=cols[w.type];
+  let h=`<div class="workout-card" style="border-color:${col}35;border-left:3px solid ${col};">
+    <div class="workout-day-badge" style="color:${col};background:${col}18;border-color:${col}30;">TODAY — ${w.label}</div>
+    <div class="workout-name">${w.name}</div><div class="workout-exercises">`;
+  w.exercises.forEach(([ex,s])=>{h+=`<div><strong>${ex}</strong> — ${s}</div>`;});
+  h+=`</div><div class="workout-tip">💡 ${w.tip}</div></div>`;
+  h+=`<div class="card"><div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;">Week Overview</div>`;
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  [1,2,3,4,5,6,0].forEach(d=>{
+    const wp=workoutPlan[d],cc=cols[wp.type],isT=d===DOW;
+    h+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);opacity:${isT?1:0.5}">
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:7px;height:7px;border-radius:50%;background:${cc};"></div><span style="font-size:13px;font-weight:${isT?600:400}">${dn[d]}</span>${isT?'<span style="font-size:9px;color:var(--accent);font-family:DM Mono,monospace">TODAY</span>':''}</div>
+      <span style="font-size:11px;color:var(--muted)">${wp.name}</span></div>`;
+  });
+  h+=`</div>`;c.innerHTML=h;
+}
+
+// ── DIET ─────────────────────────────────────────
+function buildDietTab(){buildDaySelector();renderDietDay(selectedDietDay);}
+
+function buildDaySelector(){
+  const c=document.getElementById('dietDaySelector'),L=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  [1,2,3,4,5,6,0].forEach(d=>{
+    const b=document.createElement('button');b.className='day-btn'+(d===selectedDietDay?' active':'');
+    b.textContent=L[d];b.onclick=()=>{selectedDietDay=d;renderDietDay(d);document.querySelectorAll('.day-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');};
+    c.appendChild(b);
+  });
+}
+
+function renderDietDay(dayNum){
+  const plan=dietPlan[dayNum];if(!plan)return;
+  const typeColors={training:'var(--green)',cardio:'var(--blue)',rest:'var(--muted)'};
+  const typeLabels={training:'Training Day',cardio:'Cardio Day',rest:'Rest Day'};
+  const pCal=plan.protein*4,cCal=plan.carbs*4,fCal=plan.fat*9;
+  document.getElementById('macroDaySummary').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div><div style="font-size:15px;font-weight:600;">${typeLabels[plan.type]}</div><div style="font-size:11px;color:var(--muted);">Target: ${plan.calories} kcal</div></div>
+      <div style="font-size:11px;color:${typeColors[plan.type]};font-weight:600;background:${typeColors[plan.type]}18;padding:4px 10px;border-radius:6px;border:1px solid ${typeColors[plan.type]}35;">${plan.type.toUpperCase()}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+      <div style="text-align:center;padding:10px;background:var(--surface);border-radius:8px;border:1px solid var(--border);"><div style="font-family:'DM Mono',monospace;font-size:18px;color:var(--accent);font-weight:600;">${plan.protein}g</div><div style="font-size:10px;color:var(--muted);margin-top:2px;">Protein</div></div>
+      <div style="text-align:center;padding:10px;background:var(--surface);border-radius:8px;border:1px solid var(--border);"><div style="font-family:'DM Mono',monospace;font-size:18px;color:var(--gold);font-weight:600;">${plan.carbs}g</div><div style="font-size:10px;color:var(--muted);margin-top:2px;">Carbs</div></div>
+      <div style="text-align:center;padding:10px;background:var(--surface);border-radius:8px;border:1px solid var(--border);"><div style="font-family:'DM Mono',monospace;font-size:18px;color:var(--blue);font-weight:600;">${plan.fat}g</div><div style="font-size:10px;color:var(--muted);margin-top:2px;">Fat</div></div>
+    </div>
+    <div class="macro-bar-row">
+      <div class="macro-bar"><span class="macro-bar-label">Protein</span><div class="macro-bar-track"><div class="macro-bar-fill" style="width:${Math.round(pCal/plan.calories*100)}%;background:var(--accent);"></div></div><span class="macro-bar-val">${Math.round(pCal/plan.calories*100)}%</span></div>
+      <div class="macro-bar"><span class="macro-bar-label">Carbs</span><div class="macro-bar-track"><div class="macro-bar-fill" style="width:${Math.round(cCal/plan.calories*100)}%;background:var(--gold);"></div></div><span class="macro-bar-val">${Math.round(cCal/plan.calories*100)}%</span></div>
+      <div class="macro-bar"><span class="macro-bar-label">Fat</span><div class="macro-bar-track"><div class="macro-bar-fill" style="width:${Math.round(fCal/plan.calories*100)}%;background:var(--blue);"></div></div><span class="macro-bar-val">${Math.round(fCal/plan.calories*100)}%</span></div>
+    </div>`;
+  const ml=document.getElementById('mealsList');ml.innerHTML='';
+  plan.meals.forEach((meal,idx)=>{
+    const key=`${dayNum}-${idx}`,eaten=!!state.mealsDone[key];
+    const div=document.createElement('div');div.className='meal-card';div.style.borderLeftColor=meal.color+'70';
+    div.innerHTML=`
+      <div class="meal-eaten-btn ${eaten?'eaten':''}" onclick="toggleMeal('${key}',this)">${eaten?'✓':''}</div>
+      <div class="meal-type-badge" style="background:${meal.color}18;color:${meal.color};border:1px solid ${meal.color}30;">${meal.emoji} ${meal.type}</div>
+      <div class="meal-name" style="${eaten?'text-decoration:line-through;opacity:0.5':''}"> ${meal.name}</div>
+      <div class="meal-macros">
+        <div class="macro-pill" style="color:var(--accent);border-color:rgba(232,54,93,0.3);background:rgba(232,54,93,0.06);">${meal.protein}g P</div>
+        <div class="macro-pill" style="color:var(--gold);border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.06);">${meal.carbs}g C</div>
+        <div class="macro-pill" style="color:var(--blue);border-color:rgba(59,130,246,0.3);background:rgba(59,130,246,0.06);">${meal.fat}g F</div>
+        <div class="macro-pill" style="color:var(--muted);border-color:var(--border);">${meal.kcal} kcal</div>
+      </div>
+      <div class="meal-items">${meal.items.map(i=>`<div>• ${i}</div>`).join('')}</div>
+      ${meal.note?`<div class="meal-note">→ ${meal.note}</div>`:''}`;
+    ml.appendChild(div);
+  });
+}
+
+function toggleMeal(key,btn){
+  state.mealsDone[key]=!state.mealsDone[key];
+  btn.classList.toggle('eaten',state.mealsDone[key]);btn.textContent=state.mealsDone[key]?'✓':'';
+  const n=btn.closest('.meal-card').querySelector('.meal-name');
+  n.style.textDecoration=state.mealsDone[key]?'line-through':'';n.style.opacity=state.mealsDone[key]?'0.5':'1';
+  save();updateProgress();
+}
+
+// ── MACRO LOG ─────────────────────────────────────
+function saveMacroLog(){
+  const p=document.getElementById('logProtein').value,ca=document.getElementById('logCarbs').value,
+        f=document.getElementById('logFat').value,cal=document.getElementById('logCals').value;
+  if(!p&&!ca&&!f&&!cal)return;
+  const e={date:todayStr,protein:p,carbs:ca,fat:f,calories:cal};
+  const i=state.macroLog.findIndex(x=>x.date===todayStr);
+  if(i>=0)state.macroLog[i]=e;else state.macroLog.unshift(e);
+  if(state.macroLog.length>60)state.macroLog=state.macroLog.slice(0,60);
+  save();buildMacroHistory();
+  ['logProtein','logCarbs','logFat','logCals'].forEach(id=>document.getElementById(id).value='');
+  showNotif('🥗','Macros Logged!',`Protein: ${p}g · Carbs: ${ca}g · Cal: ${cal}kcal`);
+}
+
+function buildMacroHistory(){
+  const c=document.getElementById('macroHistory');
+  if(!state.macroLog.length){c.innerHTML='<div style="text-align:center;color:var(--muted);font-size:13px;padding:16px 0;">No macro logs yet</div>';return;}
+  c.innerHTML=state.macroLog.slice(0,7).map(e=>{
+    const plan=dietPlan[new Date(e.date+'T12:00:00').getDay()],pTarget=plan?plan.protein:155;
+    const pct=e.protein?Math.round(e.protein/pTarget*100):0;
+    const col=pct>=95?'var(--green)':pct>=75?'var(--gold)':'var(--accent)';
+    return `<div class="log-entry"><div><div class="log-date">${e.date}</div><div style="font-size:10px;color:${col};margin-top:2px;">Protein ${pct}% of target</div></div>
+      <div class="log-vals">${e.protein?`<div class="log-val">${e.protein}<span>g P</span></div>`:''}${e.carbs?`<div class="log-val">${e.carbs}<span>g C</span></div>`:''}${e.calories?`<div class="log-val">${e.calories}<span>kcal</span></div>`:''}</div></div>`;
+  }).join('');
+}
+
+// ── BODY LOG ─────────────────────────────────────
+function saveEntry(){
+  const w=document.getElementById('inputWeight').value,bf=document.getElementById('inputBF').value,
+        sl=document.getElementById('inputSleep').value,en=document.getElementById('inputEnergy').value;
+  if(!w&&!bf&&!sl&&!en)return;
+  const e={date:todayStr,weight:w,bf,sleep:sl,energy:en};
+  const i=state.log.findIndex(x=>x.date===todayStr);
+  if(i>=0)state.log[i]=e;else state.log.unshift(e);
+  if(state.log.length>90)state.log=state.log.slice(0,90);
+  save();buildLog();
+  ['inputWeight','inputBF','inputSleep','inputEnergy'].forEach(id=>document.getElementById(id).value='');
+  showNotif('📊','Entry Saved!',`${todayStr} body metrics logged`);
+}
+
+function buildLog(){
+  const c=document.getElementById('logHistory');
+  if(!state.log.length){c.innerHTML='<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">No entries yet</div>';return;}
+  c.innerHTML=state.log.slice(0,10).map(e=>`<div class="log-entry"><div class="log-date">${e.date}</div>
+    <div class="log-vals">${e.weight?`<div class="log-val">${e.weight}<span>kg</span></div>`:''}${e.bf?`<div class="log-val">${e.bf}<span>%bf</span></div>`:''}${e.sleep?`<div class="log-val">${e.sleep}<span>h</span></div>`:''}${e.energy?`<div class="log-val">${e.energy}<span>/10</span></div>`:''}</div></div>`).join('');
+}
+
+// ── HEALTH MODAL ─────────────────────────────────
+function openHealthModal(){document.getElementById('healthModal').classList.add('open');}
+function closeHealthModal(){document.getElementById('healthModal').classList.remove('open');}
+function closeModal(e){if(e.target===document.getElementById('healthModal'))closeHealthModal();}
+
+function saveHealthData(){
+  const fields={steps:'hSteps',activeCal:'hActiveCal',hr:'hHR',stand:'hStand',exercise:'hExercise',sleep:'hSleep',hrv:'hHRV',temp:'hTemp'};
+  const data={date:todayStr};let hasData=false;
+  Object.entries(fields).forEach(([k,id])=>{const v=document.getElementById(id).value;if(v){data[k]=v;hasData=true;}document.getElementById(id).value='';});
+  if(!hasData){closeHealthModal();return;}
+  state.health=data;save();renderHealthStrip();renderHealthPanel();closeHealthModal();
+  showNotif('⌚','Health Data Synced!','Apple Watch data updated');
+}
+
+function renderHealthStrip(){
+  const h=state.health;
+  const set=(id,val,ok,warn)=>{const e=document.getElementById(id);if(!val){e.textContent='—';e.className='hs-val na';return;}e.textContent=val;e.className='hs-val '+(ok(+val.toString().replace(/,/g,''))?'ok':warn(+val.toString().replace(/,/g,''))?'warn':'na');};
+  set('hsSteps',h.steps?Number(h.steps).toLocaleString():null,v=>v>=8000,v=>v>=5000);
+  set('hsActiveCal',h.activeCal?h.activeCal+'k':null,v=>v>=400,v=>v>=200);
+  set('hsHR',h.hr?h.hr+'b':null,v=>v<=65,v=>v<=75);
+  set('hsSleep',h.sleep?h.sleep+'h':null,v=>v>=7.5,v=>v>=6);
+}
+
+function renderHealthPanel(){
+  const h=state.health,p=document.getElementById('healthDataPanel');
+  if(!h||!h.date||h.date!==todayStr){p.innerHTML='<div style="text-align:center;color:var(--muted);font-size:12px;padding:12px 0;">No data synced today<br><span style="font-size:11px;">Tap "Sync from Apple Health" above</span></div>';return;}
+  const row=(icon,label,val,unit,note)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:8px;"><span>${icon}</span><div><div style="font-size:12px;font-weight:500;">${label}</div>${note?`<div style="font-size:10px;color:var(--muted);">${note}</div>`:''}</div></div>
+    <div style="font-family:'DM Mono',monospace;font-size:13px;">${val}<span style="font-size:10px;color:var(--muted);"> ${unit}</span></div></div>`;
+  p.innerHTML=`<div style="font-size:11px;font-weight:600;color:var(--teal);margin-bottom:10px;">⌚ Synced: ${h.date}</div>
+    ${h.steps?row('👟','Steps',Number(h.steps).toLocaleString(),'',+h.steps>=8000?'✅ Goal reached':'Target: 8,000+'):''}
+    ${h.activeCal?row('🔥','Active Calories',h.activeCal,'kcal',+h.activeCal>=400?'✅ Great burn':'Goal: 400+ kcal'):''}
+    ${h.hr?row('💓','Resting HR',h.hr,'bpm',+h.hr<65?'✅ Excellent':+h.hr<75?'Good':'⚠ Elevated'):''}
+    ${h.sleep?row('😴','Sleep',h.sleep,'hrs',+h.sleep>=7.5?'✅ On target':+h.sleep>=6?'⚠ Needs work':'❌ Too little'):''}
+    ${h.exercise?row('⚡','Exercise',h.exercise,'min',+h.exercise>=30?'✅ WHO target met':'Goal: 30+ min/day'):''}
+    ${h.stand?row('🧍','Stand Hours',h.stand,'hrs','Target: 12 hrs/day'):''}
+    ${h.hrv?row('🫀','HRV',h.hrv,'ms','Higher = better recovery'):''}
+    ${h.temp?row('🌡️','Wrist Temp',h.temp,'°C','Baseline tracking'):''}`;
+}
+
+// ── QUOTES ────────────────────────────────────────
+const quotes=[
+  {text:"The goal is not to be better than the other man, but your previous self.",attr:"— Muhammad Ali"},
+  {text:"Take care of your body. It's the only place you have to live.",attr:"— Jim Rohn"},
+  {text:"Strength does not come from physical capacity. It comes from an indomitable will.",attr:"— Gandhi"},
+  {text:"Every day is a chance to be better than you were yesterday.",attr:"— Blueprint"},
+  {text:"Sleep is the best meditation.",attr:"— Dalai Lama"},
+  {text:"Your body can do it. It's your mind you need to convince.",attr:"— Unknown"},
+  {text:"Consistency is what transforms average into excellence.",attr:"— Unknown"},
+];
+function setQuote(){const q=quotes[DOW%quotes.length];document.getElementById('quoteCard').innerHTML=`<div class="quote-text">"${q.text}"</div><div class="quote-attr">${q.attr}</div>`;}
+
+// ── REMINDERS ────────────────────────────────────
+const reminders=[
+  {hour:7,min:0,icon:'☀️',title:'Morning Stack',sub:'Bright light · 500ml water · L-Threonate · B6+Folate'},
+  {hour:8,min:0,icon:'💊',title:'Breakfast Supplements',sub:'Magnesium Citrate · Fish Oil · HMB · Creatine'},
+  {hour:8,min:15,icon:'🥗',title:'Breakfast Time',sub:dietPlan[DOW]?.meals[0]?.name||'High-protein breakfast'},
+  {hour:13,min:0,icon:'🍽️',title:'Lunch Time',sub:(dietPlan[DOW]?.meals[1]?.name||'Lunch')+' · take Magnesium Citrate'},
+  {hour:13,min:0,icon:'🥩',title:'Midday Protein Check',sub:'Have you hit 80g protein by midday?'},
+  {hour:17,min:0,icon:'⚡',title:'Snack',sub:dietPlan[DOW]?.meals[2]?.name||'Protein snack'},
+  {hour:18,min:0,icon:'🌟',title:'Evening Zinc',sub:'Take Zinc 15–25mg with dinner'},
+  {hour:19,min:0,icon:'🍽️',title:'Dinner',sub:dietPlan[DOW]?.meals[3]?.name||'Protein-first dinner'},
+  {hour:21,min:30,icon:'📵',title:'Screens Off Soon',sub:'30 min countdown · prep Magnesium Glycinate'},
+  {hour:22,min:0,icon:'💜',title:'Magnesium Glycinate',sub:'250mg NOW Foods TRAACS — take now'},
+];
+
+function scheduleReminders(){
+  const h=today.getHours(),m=today.getMinutes();
+  reminders.forEach(r=>{const diff=(r.hour*60+r.min)-(h*60+m);if(diff>0&&diff<1440)setTimeout(()=>showNotif(r.icon,r.title,r.sub),diff*60000);});
+  const up=reminders.find(r=>(r.hour*60+r.min)>(h*60+m));
+  if(up){const diff=(up.hour*60+up.min)-(h*60+m);setTimeout(()=>showNotif(up.icon,`Next: ${up.title}`,`In ${diff} min — ${up.sub}`),2000);}
+}
+
+let nT;
+function showNotif(icon,title,sub){
+  document.getElementById('notifIcon').textContent=icon;document.getElementById('notifTitle').textContent=title;document.getElementById('notifSub').textContent=sub;
+  document.getElementById('notifBanner').classList.add('show');clearTimeout(nT);nT=setTimeout(closeNotif,5500);
+}
+function closeNotif(){document.getElementById('notifBanner').classList.remove('show');}
+
+// ── TABS ─────────────────────────────────────────
+function switchTab(name,tabBtn,navBtn){
+  document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(tabBtn){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tabBtn.classList.add('active');}
+  if(navBtn){document.querySelectorAll('.nav-item').forEach(t=>t.classList.remove('active'));navBtn.classList.add('active');
+    const m={today:0,diet:1,workout:2,progress:3,info:4};document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===m[name]));}
+  if(name==='diet')renderDietDay(selectedDietDay);
+}
+
+init();
+</script>
+</body>
+</html>
